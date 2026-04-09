@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acme Finance — Account</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --muted: #94a3b8;
+      --text: #e5e7eb;
+      --primary: #2563eb;
+      --border: #1f2937;
+    }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: radial-gradient(60% 60% at 50% 20%, #111827, #0f172a 60%);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, "Helvetica Neue", Arial;
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      padding: 2rem 1rem;
+    }
+    .wrap { width: 100%; max-width: 900px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+    .brand { font-weight: 700; }
+    .panel {
+      background: rgba(17, 24, 39, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem;
+      backdrop-filter: blur(4px);
+    }
+    h1 { font-size: 1.25rem; margin: 0 0 0.75rem 0; }
+    p.muted { color: var(--muted); margin: 0.25rem 0 1rem 0; }
+    button.linkish {
+      background: transparent; border: 1px solid var(--border); color: var(--text);
+      padding: 0.5rem 0.75rem; border-radius: 8px; cursor: pointer;
+    }
+    pre {
+      background: #0b1220;
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      padding: 0.75rem;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 0.85rem;
+      line-height: 1.35;
+    }
+    ul { margin: 0.5rem 0 0 1rem; }
+  </style>
+  <script>
+    function getCookie(name) {
+      const v = document.cookie.split(';').map(s => s.trim()).find(s => s.startsWith(name + '='));
+      return v ? decodeURIComponent(v.split('=').slice(1).join('=')) : null;
+    }
+    async function init() {
+      const token = getCookie('AuthToken');
+      const out = document.getElementById('out');
+      const greet = document.getElementById('greet');
+      if (!token) {
+        greet.textContent = 'Session expired. Please sign in again.';
+        out.textContent = '';
+        return;
+      }
+      try {
+        const res = await fetch('/api/secure-data', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+          greet.textContent = 'Welcome back' + (data.subject ? ', ' + data.subject : '') + '.';
+          out.textContent = JSON.stringify({
+            ok: data.ok,
+            message: data.message,
+            subject: data.subject,
+            payload: data.payload
+          }, null, 2);
+        } else {
+          greet.textContent = 'Unable to load your data.';
+          out.textContent = JSON.stringify(data || {}, null, 2);
+        }
+      } catch (e) {
+        greet.textContent = 'Request failed.';
+        out.textContent = String(e);
+      }
+    }
+    function signOut() {
+      document.cookie = 'AuthToken=; Path=/; Max-Age=0';
+      window.location.href = '/';
+    }
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+  </head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">Acme Finance</div>
+      <div>
+        <button class="linkish" onclick="signOut()">Sign out</button>
+      </div>
+    </header>
+    <div class="panel">
+      <h1>Your account overview</h1>
+      <p class="muted" id="greet">Loading…</p>
+      <div style="display:flex; gap:1rem; flex-wrap:wrap">
+        <div class="panel" style="flex:1 1 260px">
+          <h1>Recent activity</h1>
+          <ul>
+            <li>Payment processed</li>
+            <li>Statement generated</li>
+            <li>Profile updated</li>
+          </ul>
+        </div>
+        <div class="panel" style="flex:1 1 260px">
+          <h1>API response</h1>
+          <pre id="out">Loading…</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+
